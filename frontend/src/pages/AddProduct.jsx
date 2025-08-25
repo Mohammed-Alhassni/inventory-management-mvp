@@ -95,10 +95,35 @@ export default function AddProduct() {
     setImagePreview(url);
   };
 
-  const clearImage = () => {
+  const clearImage = async () => {
     setImageFile(null);
     setImagePreview("");
     if (fileInputRef.current) fileInputRef.current.value = "";
+    
+    // If in edit mode, update the product in the database to remove the image
+    if (isEdit) {
+      try {
+        setSaving(true);
+        const payload = {
+          name: form.name.trim(),
+          sku: form.sku.trim(),
+          category: form.category,
+          description: form.description.trim(),
+          unitPrice: Number(form.unitPrice || 0),
+          quantity: Number.parseInt(form.quantity || "0", 10),
+          lowStockThreshold: Number.parseInt(form.lowStockThreshold || "0", 10),
+          imageUrl: "", // Set imageUrl to empty string
+        };
+        
+        await inventoryService.updateProduct(id, payload, null);
+        alert("Image removed successfully!");
+      } catch (err) {
+        console.error("Failed to remove image:", err);
+        alert("Failed to remove image. Please try again.");
+      } finally {
+        setSaving(false);
+      }
+    }
   };
 
   const canSave =
