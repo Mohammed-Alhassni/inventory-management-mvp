@@ -34,7 +34,6 @@ export default defineConfig(({ mode }) => ({
   } : {},
   build: {
     sourcemap: mode === 'development',
-    sourcemap: mode === 'development',
     outDir: 'dist',
     minify: mode === 'production',
   }
