@@ -42,19 +42,7 @@ export default function ProfileDropdown({ open, onToggle, closeAll }) {
 </button>
 
       {open && (
-        <div
-          style={{
-            position: "absolute",
-            right: 0,
-            top: "calc(100% + 12px)",
-            width: 280,
-            background: "#fff",
-            borderRadius: 12,
-            boxShadow: "0 12px 24px rgba(0,0,0,0.12)",
-            overflow: "hidden",
-            zIndex: 1000,
-          }}
-        >
+        <div className="profile-panel">
           {/* Header */}
           <div
             style={{
@@ -99,6 +87,28 @@ export default function ProfileDropdown({ open, onToggle, closeAll }) {
           </button>
         </div>
       )}
+
+      {/* styles */}
+      <style>{`
+        .profile-panel {
+          position: absolute;
+          right: -20px;
+          top: calc(100% + 12px);
+          width: 320px;
+          background: #fff;
+          border-radius: 12px;
+          box-shadow: 0 12px 24px rgba(0,0,0,0.12);
+          overflow: hidden;
+          z-index: 1000;
+        }
+
+        /* Mobile - keep current positioning */
+        @media (max-width: 768px) {
+          .profile-panel {
+            right: -60px;
+          }
+        }
+      `}</style>
     </div>
   );
 }
