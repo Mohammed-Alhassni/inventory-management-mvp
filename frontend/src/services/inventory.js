@@ -92,6 +92,25 @@ return filtered;
     return api.get(`/products/${id}`);
   },
 
+  // Remove image from product (set imageURL to empty)
+  async removeProductImage(id) {
+    // Get current product data first
+    const currentProduct = await this.getProductById(id);
+    
+    // Create form data with current product data but without image
+    const fd = new FormData();
+    fd.append("name", currentProduct.name);
+    fd.append("sku", currentProduct.sku);
+    fd.append("category", currentProduct.category);
+    fd.append("description", currentProduct.description || "");
+    fd.append("unitPrice", currentProduct.unitPrice);
+    fd.append("quantity", currentProduct.quantity);
+    fd.append("lowStockThreshold", currentProduct.lowStockThreshold);
+    fd.append("removeImage", "true"); // Flag to indicate image should be removed
+    
+    return api.putFormData(`/products/${id}`, fd);
+  },
+
   async adjustStock({ productId, delta, reason, userId }) {
     const params = new URLSearchParams();
     params.set("productId", String(productId));

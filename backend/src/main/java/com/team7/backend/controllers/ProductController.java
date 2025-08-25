@@ -1,17 +1,28 @@
 package com.team7.backend.controllers;
 
-import com.team7.backend.entities.Product;
-import com.team7.backend.repositories.ProductRepository;
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.util.StringUtils;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
-import java.math.BigDecimal;
-import java.nio.file.*;
-import java.util.List;
+import com.team7.backend.entities.Product;
+import com.team7.backend.repositories.ProductRepository;
 
 @RestController
 @RequestMapping("/products")
@@ -85,7 +96,8 @@ public class ProductController {
     @RequestParam("unitPrice") Double unitPrice,
     @RequestParam("quantity") Integer quantity,
     @RequestParam("lowStockThreshold") Integer lowStockThreshold,
-    @RequestParam(value = "image", required = false) MultipartFile image) throws IOException {
+    @RequestParam(value = "image", required = false) MultipartFile image,
+    @RequestParam(value = "imageUrl", required = false) String imageUrl) throws IOException {
 
     return productRepository.findById(id)
       .filter(product -> !product.isDeleted())
@@ -101,12 +113,16 @@ public class ProductController {
         // Handle image upload if provided
         if (image != null && !image.isEmpty()) {
           try {
-            String imageUrl = saveImageWithSku(image, sku);
-            product.setImageUrl(imageUrl);
+            String newImageUrl = saveImageWithSku(image, sku);
+            product.setImageUrl(newImageUrl);
           } catch (IOException e) {
             throw new RuntimeException("Failed to save image: " + e.getMessage());
           }
+        } else if (imageUrl != null) {
+          // If imageUrl parameter is explicitly provided (even if empty), use it
+          product.setImageUrl(imageUrl);
         }
+        // If neither image nor imageUrl is provided, keep the existing imageUrl
 
         return productRepository.save(product);
       })
