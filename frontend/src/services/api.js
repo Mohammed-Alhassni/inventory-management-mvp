@@ -61,6 +61,17 @@ export const api = {
     return res.json();
   },
 
+  async put(path, body = {}) {
+    const res = await fetch(`${BASE}${path}`, {
+      method: 'PUT',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(body),
+      credentials: 'include'
+    });
+    if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+    return res.json();
+  },
+
   async del(path) {
     const res = await fetch(`${BASE}${path}`, {
       method: 'DELETE',

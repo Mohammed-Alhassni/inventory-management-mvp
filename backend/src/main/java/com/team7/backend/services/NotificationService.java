@@ -1,15 +1,16 @@
 package com.team7.backend.services;
 
+import java.util.List;
+
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+
 import com.team7.backend.entities.Notification;
 import com.team7.backend.entities.Product;
 import com.team7.backend.entities.User;
 import com.team7.backend.repositories.NotificationRepository;
 import com.team7.backend.repositories.ProductRepository;
 import com.team7.backend.repositories.UserRepository;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Service;
-
-import java.util.List;
 
 @Service
 public class NotificationService {
@@ -33,34 +34,84 @@ public class NotificationService {
     notificationRepository.save(notification);
   }
 
-  // 🔹 Scheduled check every 10 seconds
-  @Scheduled(fixedRate = 10000)
+  // 🔹 Scheduled check every 2 seconds
+  @Scheduled(fixedRate = 2000)
   public void periodicLowStockCheck() {
     List<Product> products = productRepository.findAll();
     List<User> users = userRepository.findAll(); // ✅ Fetch all users
 
+    // 🔹 First, handle existing products
     for (Product product : products) {
-      if (product.getQuantity() <= product.getLowStockThreshold()) {
-        for (User user : users) {
-          // avoid spamming: check if notification already exists for this product and user
-          boolean alreadyNotified = notificationRepository.findByUserAndReadFalse(user).stream()
-            .anyMatch(n -> n.getProduct().getId().equals(product.getId()) && n.getType().equals("LOW_STOCK"));
+      for (User user : users) {
+        // Check if there's ANY existing low stock notification for this product and user (read or unread)
+        List<Notification> allExistingNotifications = notificationRepository.findByUser(user).stream()
+          .filter(n -> n.getProduct().getId().equals(product.getId()) && n.getType().equals("LOW_STOCK"))
+          .toList();
 
-          if (!alreadyNotified) {
-            createLowStockNotification(user, product); // ✅ Send to each user
+        // Check for unread notifications specifically
+        List<Notification> unreadNotifications = allExistingNotifications.stream()
+          .filter(n -> !n.isRead())
+          .toList();
+
+        if (product.getQuantity() <= product.getLowStockThreshold()) {
+          // Product is low in stock
+          String currentMessage = "⚠️ Product " + product.getName() + " is low on stock (" + product.getQuantity() + " left)";
+          
+          if (!unreadNotifications.isEmpty()) {
+            // Check if quantity changed before updating
+            Notification existingNotification = unreadNotifications.get(0);
+            if (!existingNotification.getMessage().equals(currentMessage)) {
+              // Quantity changed, update the notification
+              existingNotification.setMessage(currentMessage);
+              notificationRepository.save(existingNotification);
+            }
+            // If message is the same, do nothing (don't update)
+          } else if (!allExistingNotifications.isEmpty()) {
+            // There's a read notification, check if quantity changed before reactivating
+            Notification existingNotification = allExistingNotifications.get(0);
+            if (!existingNotification.getMessage().equals(currentMessage)) {
+              // Quantity changed, reactivate and update the notification
+              existingNotification.setMessage(currentMessage);
+              existingNotification.setRead(false); // Mark as unread again
+              notificationRepository.save(existingNotification);
+            }
+            // If message is the same, keep it as read (don't reactivate)
+          } else {
+            // No notification exists at all, create new one
+            createLowStockNotification(user, product);
           }
+        } else {
+          // Product is no longer low in stock, mark existing unread notifications as read
+          for (Notification notification : unreadNotifications) {
+            notification.setRead(true);
+            notificationRepository.save(notification);
+          }
+        }
+      }
+    }
+
+    // 🔹 Handle notifications for deleted products
+    for (User user : users) {
+      List<Notification> userNotifications = notificationRepository.findByUserAndReadFalse(user).stream()
+        .filter(n -> n.getType().equals("LOW_STOCK"))
+        .toList();
+
+      for (Notification notification : userNotifications) {
+        // Check if the product still exists
+        boolean productExists = products.stream()
+          .anyMatch(p -> p.getId().equals(notification.getProduct().getId()));
+
+        if (!productExists) {
+          // Product was deleted, mark notification as read
+          notification.setRead(true);
+          notificationRepository.save(notification);
         }
       }
     }
   }
 
-  // 🔹 Fetch all notifications for a user
+  // 🔹 Fetch unread notifications for a user
   public List<Notification> getUserNotifications(User user) {
-    return notificationRepository.findByUser(user);
-  }
-
-  // 🔹 Fetch only unread notifications
-  public List<Notification> getUnreadNotifications(User user) {
     return notificationRepository.findByUserAndReadFalse(user);
   }
 

@@ -17,7 +17,7 @@ export default function NotificationBell({ open, onToggle, closeAll }) {
       }
     };
     load();
-    const id = setInterval(load, 10000);
+    const id = setInterval(load, 1000);
     return () => clearInterval(id);
   }, []);
 
@@ -35,6 +35,24 @@ export default function NotificationBell({ open, onToggle, closeAll }) {
       document.removeEventListener("keydown", onKey);
     };
   }, [open, closeAll]);
+
+  const handleMarkAsRead = async (notificationId) => {
+    try {
+      console.log('Marking notification as read:', notificationId);
+      const response = await notificationsService.markRead(notificationId);
+      console.log('Mark as read response:', response);
+      
+      // Update the local state to reflect the change
+      setNotifications(prevNotifications => 
+        prevNotifications.map(n => 
+          n.id === notificationId ? { ...n, read: true } : n
+        )
+      );
+    } catch (error) {
+      console.error('Failed to mark notification as read:', error);
+      console.error('Error details:', error.message);
+    }
+  };
 
   return (
     <div ref={rootRef} style={{ position: "relative" }}>
@@ -58,7 +76,19 @@ export default function NotificationBell({ open, onToggle, closeAll }) {
             <ul className="nb-list">
               {notifications.map((n) => (
                 <li key={n.id} className={`nb-item ${n.read ? "read" : "unread"}`}>
-                  {n.message}
+                  <div className="nb-item-content">
+                    <span className="nb-message">{n.message}</span>
+                    {!n.read && (
+                      <button 
+                        className="nb-mark-read-btn"
+                        onClick={() => handleMarkAsRead(n.id)}
+                        aria-label="Mark as read"
+                        title="Mark as read"
+                      >
+                        ✓
+                      </button>
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>
@@ -72,9 +102,10 @@ export default function NotificationBell({ open, onToggle, closeAll }) {
       <style>{`
         .nb-panel{
           position:absolute;
-          right:0;
+          right:-80px;
           top:calc(100% + 12px);
-          width:320px;
+          width:480px;
+          max-width:480px;
           background:#fff;
           border-radius:12px;
           box-shadow:0 12px 24px rgba(0,0,0,0.12);
@@ -83,6 +114,15 @@ export default function NotificationBell({ open, onToggle, closeAll }) {
           transform-origin:top right;
           animation:ndrop .12s ease-out;
         }
+        
+        /* Ensure the panel doesn't go off-screen on smaller viewports */
+        @media (max-width: 768px) {
+          .nb-panel{
+            right:-30px;
+            width:420px;
+            max-width:420px;
+          }
+        }
         .nb-header{
           padding:12px;
           font-weight:800;
@@ -90,8 +130,38 @@ export default function NotificationBell({ open, onToggle, closeAll }) {
           color:#111827;
         }
         .nb-list{ max-height:300px; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
-        .nb-item{ padding:12px 14px; border-bottom:1px solid #f3f3f3; color:#111827; background:#fff; }
+        .nb-item{ 
+          border-bottom:1px solid #f3f3f3; 
+          color:#111827; 
+          background:#fff; 
+        }
         .nb-item.unread{ background:#f9fafb; }
+        .nb-item-content{
+          display:flex;
+          align-items:center;
+          justify-content:space-between;
+          padding:12px 14px;
+          gap:8px;
+        }
+        .nb-message{
+          flex:1;
+          line-height:1.4;
+        }
+        .nb-mark-read-btn{
+          background:#10b981;
+          color:white;
+          border:none;
+          border-radius:4px;
+          padding:4px 8px;
+          font-size:12px;
+          cursor:pointer;
+          font-weight:bold;
+          transition:background-color 0.2s;
+          flex-shrink:0;
+        }
+        .nb-mark-read-btn:hover{
+          background:#059669;
+        }
         .nb-empty{ padding:20px; color:#111827; text-align:center; }
 
         /* Phone layout: fixed + edge padding so it never clips */
@@ -102,6 +172,7 @@ export default function NotificationBell({ open, onToggle, closeAll }) {
             right:12px;
             top:64px;                 /* below your 56px navbar + small gap */
             width:auto;               /* stretch between left/right */
+            max-width:none;
             max-height:calc(100vh - 88px);
           }
           .nb-list{ max-height:calc(100vh - 88px - 48px); } /* panel max minus header */
