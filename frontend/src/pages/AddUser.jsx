@@ -51,13 +51,22 @@ export default function AddUser() {
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
       e.email = "Enter a valid email address email@example.com";
     }
+    
+    // Password validation
     if (!isEdit) {
+      // Password is required for new users
       if (!form.password.trim()) {
         e.password = "Password is required";
       } else if (form.password.trim().length < 8) {
         e.password = "Password must be at least 8 characters long";
       }
+    } else {
+      // Password is optional for existing users, but if provided, must be valid
+      if (form.password.trim() && form.password.trim().length < 8) {
+        e.password = "Password must be at least 8 characters long";
+      }
     }
+    
     if (!form.role) e.role = "Role is required";
     const digits = form.phone.replace(/\D/g, ""); // keep only digits
     if (!digits) {
@@ -80,13 +89,18 @@ export default function AddUser() {
         email: form.email.trim(),
         phone: form.phone.trim() || null,
         role: form.role,
-        ...(isEdit ? {} : { password: form.password }), // only send password on create
       };
 
       if (isEdit) {
+        // For edit mode, only include password if it's provided
+        if (form.password.trim()) {
+          payload.password = form.password.trim();
+        }
         await usersService.update(id, payload);
         alert("User updated");
       } else {
+        // For create mode, password is always required
+        payload.password = form.password;
         await usersService.create(payload);
         alert("User created");
       }
@@ -141,17 +155,22 @@ export default function AddUser() {
             />
           </Field>
 
-          {!isEdit && (
-            <Field label="Password" error={errors.password}>
-              <input
-                type="password"
-                value={form.password}
-                onChange={update("password")}
-                className="w-full px-3 py-2.5 rounded-lg border border-[#88A2FF] bg-white text-[14px] text-[#253A82] outline-none"
-                placeholder="Minimum 8 characters"
-              />
-            </Field>
-          )}
+          <Field 
+            label={isEdit ? "New Password (optional)" : "Password"} 
+            error={errors.password}
+          >
+            <input
+              type="password"
+              value={form.password}
+              onChange={update("password")}
+              className="w-full px-3 py-2.5 rounded-lg border border-[#88A2FF] bg-white text-[14px] text-[#253A82] outline-none"
+              placeholder={
+                isEdit 
+                  ? "Leave empty to keep current password" 
+                  : "Minimum 8 characters"
+              }
+            />
+          </Field>
 
           <Field label="Role" error={errors.role}>
             <select

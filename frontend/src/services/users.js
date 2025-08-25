@@ -33,8 +33,18 @@ export const usersService = {
       name: payload.name,
       email: payload.email,
       role: (payload.role || "USER").toUpperCase(),
-      // don't send password unless backend supports password updates
     };
+    
+    // Include phone if provided
+    if (payload.phone !== undefined) {
+      body.phone = payload.phone;
+    }
+    
+    // Include password only if provided (for password updates)
+    if (payload.password && payload.password.trim()) {
+      body.passwordHash = payload.password.trim();
+    }
+    
     return api.putJson(`/users/${id}`, body);
   },
 };
