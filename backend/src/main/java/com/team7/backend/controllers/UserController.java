@@ -1,12 +1,20 @@
 package com.team7.backend.controllers;
 
+import java.util.List;
+
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.team7.backend.entities.User;
 import com.team7.backend.repositories.UserRepository;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.security.crypto.password.PasswordEncoder;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/users")
@@ -65,7 +73,9 @@ public class UserController {
 
         // ✅ If password is provided, hash it before saving
         if (updatedUser.getPasswordHash() != null && !updatedUser.getPasswordHash().isBlank()) {
-          user.setPasswordHash(passwordEncoder.encode(updatedUser.getPasswordHash()));
+          // Hash the raw password before saving
+          String rawPassword = updatedUser.getPasswordHash();
+          user.setPasswordHash(passwordEncoder.encode(rawPassword));
         }
 
         // ✅ Validate and set role (ADMIN or USER)
