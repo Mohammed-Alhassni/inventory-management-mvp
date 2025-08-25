@@ -1,20 +1,21 @@
 package com.team7.backend;
 
+import java.math.BigDecimal;
+
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.context.annotation.Profile;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Component;
+
 import com.team7.backend.entities.Product;
 import com.team7.backend.entities.StockChange;
 import com.team7.backend.entities.User;
 import com.team7.backend.repositories.ProductRepository;
 import com.team7.backend.repositories.StockChangeRepository;
 import com.team7.backend.repositories.UserRepository;
-import org.springframework.boot.CommandLineRunner;
-import org.springframework.context.annotation.Profile;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Component;
-
-import java.math.BigDecimal;
 
 @Component
-@Profile({"dev", "prod"})  // Will run in both dev and prod profiles
+@Profile({"dev", "prod"})  // Run in both development and production profiles
 public class DataInitializer implements CommandLineRunner {
 
   private final UserRepository userRepository;
