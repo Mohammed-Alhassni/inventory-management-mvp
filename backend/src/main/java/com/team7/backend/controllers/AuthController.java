@@ -1,14 +1,18 @@
 package com.team7.backend.controllers;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.team7.backend.dtos.AuthResponse;
 import com.team7.backend.dtos.LoginRequest;
 import com.team7.backend.entities.User;
 import com.team7.backend.repositories.UserRepository;
 import com.team7.backend.services.JwtService;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/auth")
@@ -41,8 +45,8 @@ public class AuthController {
         .body("Missing credentials. Both email and password are required.");
     }
 
-    // 3️⃣ Fetch user safely
-    User user = userRepository.findByEmail(email).orElse(null);
+    // 3️⃣ Fetch user safely (only non-deleted users can login)
+    User user = userRepository.findByEmailAndDeletedFalse(email).orElse(null);
 
     if (user == null || !passwordEncoder.matches(password, user.getPasswordHash())) {
       return ResponseEntity.status(HttpStatus.UNAUTHORIZED)

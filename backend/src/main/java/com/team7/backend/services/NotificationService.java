@@ -37,8 +37,8 @@ public class NotificationService {
   // 🔹 Scheduled check every 2 seconds
   @Scheduled(fixedRate = 2000)
   public void periodicLowStockCheck() {
-    List<Product> products = productRepository.findAll();
-    List<User> users = userRepository.findAll(); // ✅ Fetch all users
+    List<Product> products = productRepository.findByDeletedFalse();
+    List<User> users = userRepository.findByDeletedFalse(); // ✅ Fetch only non-deleted users
 
     // 🔹 First, handle existing products
     for (Product product : products) {
