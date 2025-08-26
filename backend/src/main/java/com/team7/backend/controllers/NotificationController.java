@@ -35,7 +35,7 @@ public class NotificationController {
     // get email from JWT token
     String email = principal.getName();
 
-    User user = userRepository.findByEmail(email)
+    User user = userRepository.findByEmailAndDeletedFalse(email)
       .orElseThrow(() -> new RuntimeException("User not found: " + email));
 
     return notificationService.getUserNotifications(user);
@@ -46,7 +46,7 @@ public class NotificationController {
   @PreAuthorize("hasAnyRole('ADMIN','USER')")
   public Notification markAsRead(@PathVariable Long id, Principal principal) {
     String email = principal.getName();
-    User user = userRepository.findByEmail(email)
+    User user = userRepository.findByEmailAndDeletedFalse(email)
       .orElseThrow(() -> new RuntimeException("User not found: " + email));
 
     return notificationService.markNotificationAsRead(id, user);

@@ -32,14 +32,14 @@ public class UserController {
   @GetMapping
   @PreAuthorize("hasRole('ADMIN')")
   public List<User> getAllUsers() {
-    return userRepository.findAll();
+    return userRepository.findByDeletedFalse();
   }
 
   // 🔹 Only ADMIN can get user by ID
   @GetMapping("/{id}")
   @PreAuthorize("hasRole('ADMIN')")
   public User getUserById(@PathVariable Integer id) {
-    return userRepository.findById(id)
+    return userRepository.findByIdAndDeletedFalse(id)
       .orElseThrow(() -> new RuntimeException("User not found with id: " + id));
   }
 
@@ -65,7 +65,7 @@ public class UserController {
   @PutMapping("/{id}")
   @PreAuthorize("hasRole('ADMIN')")
   public User updateUser(@PathVariable Integer id, @RequestBody User updatedUser) {
-    return userRepository.findById(id)
+    return userRepository.findByIdAndDeletedFalse(id)
       .map(user -> {
         user.setEmail(updatedUser.getEmail());
         user.setName(updatedUser.getName());
@@ -93,13 +93,16 @@ public class UserController {
   }
 
 
-  // 🔹 Only ADMIN can delete users
+  // 🔹 Only ADMIN can delete users (soft delete)
   @DeleteMapping("/{id}")
   @PreAuthorize("hasRole('ADMIN')")
   public void deleteUser(@PathVariable Integer id) {
-    if (!userRepository.existsById(id)) {
-      throw new RuntimeException("User not found with id: " + id);
-    }
-    userRepository.deleteById(id);
+    userRepository.findByIdAndDeletedFalse(id)
+      .ifPresentOrElse(user -> {
+        user.setDeleted(true);
+        userRepository.save(user);
+      }, () -> {
+        throw new RuntimeException("User not found with id: " + id);
+      });
   }
 }

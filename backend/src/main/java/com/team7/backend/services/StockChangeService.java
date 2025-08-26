@@ -1,14 +1,15 @@
 package com.team7.backend.services;
 
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+
 import com.team7.backend.entities.Product;
 import com.team7.backend.entities.StockChange;
 import com.team7.backend.entities.User;
 import com.team7.backend.repositories.ProductRepository;
 import com.team7.backend.repositories.StockChangeRepository;
 import com.team7.backend.repositories.UserRepository;
-import org.springframework.stereotype.Service;
-
-import java.util.List;
 
 @Service
 public class StockChangeService {
@@ -39,7 +40,7 @@ public class StockChangeService {
     Product product = productRepository.findById(productId)
       .orElseThrow(() -> new IllegalArgumentException("Product not found"));
 
-    User user = userRepository.findById(userId)
+    User user = userRepository.findByIdAndDeletedFalse(userId)
       .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
     // Update product quantity
