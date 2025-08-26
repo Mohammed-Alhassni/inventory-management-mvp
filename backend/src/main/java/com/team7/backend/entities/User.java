@@ -1,7 +1,13 @@
 package com.team7.backend.entities;
 
-import jakarta.persistence.*;
 import java.time.LocalDateTime;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "users")
@@ -28,6 +34,9 @@ public class User {
 
   @Column(nullable = false)
   private LocalDateTime createdAt = LocalDateTime.now();
+
+  @Column(nullable = false)
+  private boolean deleted = false;
 
   // Constructors
   public User() {}
@@ -62,6 +71,9 @@ public class User {
 
   public LocalDateTime getCreatedAt() { return createdAt; }
   public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+
+  public boolean isDeleted() { return deleted; }
+  public void setDeleted(boolean deleted) { this.deleted = deleted; }
 
   // Helper methods
   public boolean isAdmin() { return "ADMIN".equalsIgnoreCase(this.role); }
